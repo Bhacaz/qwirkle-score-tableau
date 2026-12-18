@@ -1,0 +1,636 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" id="themeColor" content="#f6f7fb">
+  <title>Qwirkle — Tableau des points</title>
+  <script>
+    (() => {
+      const key = 'qwirkle-tableau-theme';
+      const systemTheme = matchMedia('(prefers-color-scheme: dark)');
+      let chosenTheme;
+      let toggle;
+      try { chosenTheme = localStorage.getItem(key); } catch {}
+
+      function renderTheme() {
+        const followsSystem = chosenTheme !== 'dark' && chosenTheme !== 'light';
+        const dark = followsSystem ? systemTheme.matches : chosenTheme === 'dark';
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+        document.getElementById('themeColor').content = dark ? '#111827' : '#f6f7fb';
+        toggle?.setAttribute('aria-pressed', String(dark));
+      }
+
+      renderTheme();
+      systemTheme.addEventListener('change', renderTheme);
+      document.addEventListener('DOMContentLoaded', () => {
+        toggle = document.getElementById('themeToggle');
+        toggle.setAttribute('aria-pressed', String(document.documentElement.dataset.theme === 'dark'));
+        toggle.addEventListener('click', () => {
+          chosenTheme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+          try { localStorage.setItem(key, chosenTheme); } catch {}
+          renderTheme();
+        });
+      });
+    })();
+  </script>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --page: #f6f7fb;
+      --surface: #fff;
+      --muted-surface: #f5f7fb;
+      --heading: #f8faff;
+      --text: #172033;
+      --muted: #586881;
+      --border: #d9dfeb;
+      --grid: #e5eaf2;
+      --accent: #2257d3;
+      --primary: #2458dd;
+      --on-primary: #fff;
+      --accent-surface: #edf3ff;
+      --leader: #08704c;
+      --bonus: #805300;
+      --bonus-surface: #fff7e4;
+      --bonus-button: #f7e3ac;
+      --backdrop: #101b35a0;
+      --shadow: #15274516;
+      color: var(--text);
+      background: var(--page);
+    }
+
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --page: #111827;
+      --surface: #1a2435;
+      --muted-surface: #1e293c;
+      --heading: #202c41;
+      --text: #ecf1fc;
+      --muted: #afbdd2;
+      --border: #394860;
+      --grid: #324056;
+      --accent: #adc7ff;
+      --primary: #8eb2ff;
+      --on-primary: #111d36;
+      --accent-surface: #273a5b;
+      --leader: #82e0b7;
+      --bonus: #ffda88;
+      --bonus-surface: #392e1d;
+      --bonus-button: #554122;
+      --backdrop: #05080fbc;
+      --shadow: #0004;
+    }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    button, input { font: inherit; color: inherit; }
+    button { cursor: pointer; border: 0; touch-action: manipulation; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    main { max-width: 1050px; margin: auto; padding: 20px 12px 45px; }
+    h1 { font-size: 25px; margin: 0; letter-spacing: -.04em; }
+    small, .hint, .footer { color: var(--muted); }
+    .hint, .footer { font-size: 13px; }
+
+    .header, .logo, .actions, .toolbar { display: flex; align-items: center; gap: 8px; }
+    .header, .toolbar { justify-content: space-between; flex-wrap: wrap; }
+    .header { gap: 12px; margin-bottom: 16px; }
+    .logo { gap: 12px; }
+    .actions { flex-wrap: wrap; }
+    .tiles { display: grid; grid-template-columns: repeat(2, 17px); gap: 3px; transform: rotate(-8deg); }
+    .tiles i { height: 17px; border-radius: 4px; }
+    .tiles i:nth-child(1) { background: #e94149; }
+    .tiles i:nth-child(2) { background: #e7bd2f; }
+    .tiles i:nth-child(3) { background: #3195dd; }
+    .tiles i:nth-child(4) { background: #36a971; }
+
+    .btn {
+      min-height: 44px;
+      padding: 7px 12px;
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      background: var(--surface);
+      font-weight: 650;
+    }
+
+    .btn.primary { color: var(--on-primary); background: var(--primary); border-color: var(--primary); }
+    .btn:disabled { opacity: .5; cursor: default; }
+    #themeToggle[aria-pressed="true"] { background: var(--accent-surface); color: var(--accent); }
+    .hint { margin: 0 0 12px; }
+    .board-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      background: var(--surface);
+      box-shadow: 0 6px 22px var(--shadow);
+      overscroll-behavior-x: contain;
+    }
+
+    .board {
+      --round-width: 68px;
+      width: 100%;
+      min-width: calc(var(--round-width) + var(--player-count) * 84px);
+      border-collapse: separate;
+      border-spacing: 0;
+      table-layout: fixed;
+    }
+
+    .board th, .board td {
+      padding: 0;
+      text-align: center;
+      border-right: 1px solid var(--grid);
+      border-bottom: 1px solid var(--grid);
+    }
+
+    .board tr > :last-child { border-right: 0; }
+    .board tfoot tr > * { border-bottom: 0; }
+    .board .round-col {
+      position: sticky;
+      left: 0;
+      z-index: 1;
+      width: var(--round-width);
+      background: var(--muted-surface);
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 750;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .board .current-round .round-col { background: var(--accent-surface); color: var(--accent); }
+    .board .player-heading { background: var(--heading); }
+    .name-btn {
+      display: block;
+      width: 100%;
+      min-height: 44px;
+      padding: 4px 5px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      background: transparent;
+      font-weight: 750;
+    }
+
+    .name-btn span { color: var(--muted); font-weight: 400; }
+    .cell {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 2px;
+      width: 100%;
+      min-height: 56px;
+      padding: 4px 2px;
+      background: transparent;
+      font-size: 21px;
+      font-weight: 720;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .cell:focus-visible, .name-btn:focus-visible { outline-offset: -3px; }
+    .cell:active { background: var(--accent-surface); }
+    .cell.empty { color: var(--muted); font-weight: 500; }
+    .current-round .cell.empty { color: var(--accent); }
+    .cell .detail { font-size: 11px; line-height: 1.2; color: var(--bonus); font-weight: 700; }
+    .board tfoot td, .board tfoot .round-col { background: var(--accent-surface); color: var(--accent); }
+    .board tfoot td { padding: 12px 2px; }
+    .summary-name { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin: 0 3px 3px; font-size: 12px; font-weight: 700; color: var(--text); }
+    .score { display: block; font-size: 23px; font-weight: 850; line-height: 1.15; font-variant-numeric: tabular-nums; }
+    .rank { display: block; color: var(--muted); font-size: 11px; font-weight: 650; margin-top: 3px; }
+    .leader .score, .leader .rank { color: var(--leader); }
+    .toolbar { margin: 12px 0 0; }
+    .toolbar .actions { margin-left: auto; }
+    .footer { margin: 12px 0 0; }
+
+    dialog {
+      width: min(calc(100% - 24px), 390px);
+      padding: 20px;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: 0 14px 40px var(--shadow);
+    }
+
+    dialog::backdrop { background: var(--backdrop); }
+    dialog h2 { margin: 0 0 12px; font-size: 19px; }
+    dialog label { display: block; font-weight: 650; margin-bottom: 7px; }
+    dialog input {
+      width: 100%;
+      min-width: 0;
+      padding: 10px 11px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      font-size: 16px;
+    }
+
+    dialog menu { display: flex; justify-content: flex-end; gap: 8px; padding: 0; margin: 16px 0 0; }
+    .editor {
+      position: fixed;
+      inset: auto 0 var(--keyboard-inset, 0px);
+      width: min(calc(100% - 16px), 420px);
+      max-height: calc(var(--visible-height, 100dvh) - 16px);
+      margin: 0 auto 8px;
+      padding: 14px;
+      overflow: auto;
+      overscroll-behavior: contain;
+    }
+
+    .editor h2 { margin: 0 0 2px; overflow-wrap: anywhere; }
+    .editor p { color: var(--muted); font-size: 13px; margin: 0 0 8px; }
+    .entry { display: flex; gap: 8px; }
+    .entry .btn { flex-shrink: 0; font-size: 14px; }
+    .points-input { padding: 6px; text-align: center; font-size: 23px; font-weight: 800; min-height: 44px; }
+    .quick { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 5px; margin: 8px 0; }
+    .quick button, .stepper button {
+      min-height: 44px;
+      border-radius: 9px;
+      background: var(--accent-surface);
+      color: var(--accent);
+      font-weight: 750;
+    }
+
+    .qrow { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 4px 6px 4px 10px; border-radius: 11px; background: var(--bonus-surface); color: var(--bonus); }
+    .qrow strong { font-size: 14px; }
+    .qrow small { display: block; font-size: 11px; color: inherit; }
+    .stepper { display: flex; align-items: center; gap: 8px; }
+    .stepper button { width: 44px; background: var(--bonus-button); color: var(--bonus); font-size: 21px; }
+    .editor-total { display: block; margin: 8px 0; text-align: right; font-weight: 800; }
+    .editor menu { margin: 0; }
+    .editor menu .btn { font-size: 14px; }
+
+    @media (max-width: 620px) {
+      main { padding: 12px 8px 35px; }
+      h1 { font-size: 22px; }
+      .header { gap: 8px; margin-bottom: 10px; }
+      .actions .btn { font-size: 13px; padding: 6px 8px; }
+      .board { --round-width: 48px; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header class="header">
+      <div class="logo">
+        <div class="tiles" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+        <div><h1>Qwirkle</h1><small>Tableau des points</small></div>
+      </div>
+      <div class="actions">
+        <button class="btn" id="themeToggle" aria-pressed="false">Mode sombre</button>
+        <button class="btn" id="addPlayer">+ Joueur</button>
+        <button class="btn" id="newGame">Nouvelle partie</button>
+      </div>
+    </header>
+
+    <p class="hint">Touche une case pour saisir les points. Le tour suivant s’ajoute quand tout le monde a joué.</p>
+    <div class="board-wrap">
+      <table class="board" id="board" aria-label="Scores par tour">
+        <thead id="thead"></thead>
+        <tbody id="tbody"></tbody>
+        <tfoot id="tfoot"></tfoot>
+      </table>
+    </div>
+    <div class="toolbar">
+      <small id="status" role="status"></small>
+      <div class="actions">
+        <button class="btn" id="addRound">+ Ajouter un tour</button>
+        <button class="btn" id="undo">↶ Annuler la modification</button>
+      </div>
+    </div>
+    <p class="footer">Les scores sont sauvegardés automatiquement sur cet appareil.</p>
+  </main>
+
+  <dialog class="editor" id="scoreDialog" aria-labelledby="editTitle" aria-describedby="editSub">
+    <form id="scoreForm">
+      <h2 id="editTitle"></h2>
+      <p id="editSub"></p>
+      <div class="entry">
+        <input id="points" class="points-input" type="text" inputmode="numeric" enterkeyhint="done"
+               pattern="[0-9]*" autocomplete="off" aria-label="Points sans bonus Qwirkle" autofocus>
+        <button class="btn primary" type="submit" id="save">Enregistrer</button>
+      </div>
+      <div class="quick" id="quick">
+        <button type="button" data-add="1">+1</button>
+        <button type="button" data-add="2">+2</button>
+        <button type="button" data-add="3">+3</button>
+        <button type="button" data-add="4">+4</button>
+        <button type="button" data-add="5">+5</button>
+        <button type="button" data-add="6">+6</button>
+      </div>
+      <div class="qrow" id="bonusControls">
+        <div><strong>✦ Qwirkle</strong><small>6 points de bonus chacun</small></div>
+        <div class="stepper">
+          <button type="button" id="qminus" aria-label="Retirer un Qwirkle">−</button>
+          <strong id="qvalue">0</strong>
+          <button type="button" id="qplus" aria-label="Ajouter un Qwirkle">+</button>
+        </div>
+      </div>
+      <output class="editor-total" id="editorTotal" for="points"></output>
+      <menu>
+        <button class="btn" type="button" id="cancel">Annuler</button>
+        <button class="btn" type="button" id="clear">Effacer</button>
+      </menu>
+    </form>
+  </dialog>
+
+  <dialog id="nameDialog" aria-labelledby="nameTitle">
+    <form id="nameForm">
+      <h2 id="nameTitle">Joueur</h2>
+      <label for="playerName">Nom du joueur</label>
+      <input id="playerName" maxlength="24" required autocomplete="off" autofocus>
+      <menu>
+        <button class="btn" type="button" id="nameCancel">Annuler</button>
+        <button class="btn primary" type="submit">Enregistrer</button>
+      </menu>
+    </form>
+  </dialog>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const gameKey = 'qwirkle-tableau-v1';
+      const legacyGameKey = 'qwirkle-score-v1';
+      const $ = id => document.getElementById(id);
+      const board = $('board');
+      const tbody = $('tbody');
+      const scoreDialog = $('scoreDialog');
+      const points = $('points');
+      const undoStack = [];
+      let state = loadGame();
+      let activeScore = null;
+      let qwirkles = 0;
+      let rename = null;
+
+      function loadGame() {
+        let saved;
+        try { saved = JSON.parse(localStorage.getItem(gameKey)); } catch {}
+        if (saved?.players?.length && Array.isArray(saved.players) && Array.isArray(saved.rows)) {
+          if (!saved.rows.length) saved.rows.push({});
+          return saved;
+        }
+
+        let legacy;
+        try { legacy = JSON.parse(localStorage.getItem(legacyGameKey)); } catch {}
+        if (legacy?.players?.length) {
+          const turnsByPlayer = new Map();
+          const rows = [];
+          for (const entry of legacy.history || []) {
+            const id = String(entry.id);
+            const turn = turnsByPlayer.get(id) || 0;
+            turnsByPlayer.set(id, turn + 1);
+            rows[turn] ??= {};
+            rows[turn][entry.id] = {base: Number(entry.base) || 0, q: Number(entry.q) || 0};
+          }
+          return {
+            players: legacy.players.map(({id, name}) => ({id, name})),
+            rows: rows.length ? rows : [{}],
+            nextId: legacy.nextId || 9
+          };
+        }
+
+        return {
+          players: [{id: 1, name: 'Joueur 1'}, {id: 2, name: 'Joueur 2'}],
+          rows: [{}],
+          nextId: 3
+        };
+      }
+
+      function persistGame() {
+        try { localStorage.setItem(gameKey, JSON.stringify(state)); } catch {}
+        $('undo').disabled = !undoStack.length;
+      }
+
+      function snapshot() {
+        undoStack.push(JSON.stringify(state));
+        if (undoStack.length > 30) undoStack.shift();
+      }
+
+      function validCell(cell) {
+        return !!cell && Number.isFinite(Number(cell.base)) && Number.isFinite(Number(cell.q));
+      }
+
+      function cellTotal(cell) {
+        return validCell(cell) ? Math.max(0, Number(cell.base)) + 6 * Math.max(0, Number(cell.q)) : 0;
+      }
+
+      function clamp(value, max = 9999) {
+        return Math.max(0, Math.min(max, Math.floor(Number(value) || 0)));
+      }
+
+      function clean(value) {
+        return String(value).replace(/[&<>"']/g, character => ({
+          '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        }[character]));
+      }
+
+      function appendRoundIfComplete() {
+        const last = state.rows.at(-1);
+        if (!state.players.every(player => validCell(last[player.id]))) return false;
+        state.rows.push({});
+        return true;
+      }
+
+      function scoreButton(row, player, turn) {
+        const cell = row[player.id];
+        const hasScore = validCell(cell);
+        const score = cellTotal(cell);
+        const bonus = hasScore ? Number(cell.q) : 0;
+        const detail = bonus > 0 ? `<span class="detail">✦ ${bonus} Qwirkle${bonus > 1 ? 's' : ''}</span>` : '';
+        return `<button class="cell${hasScore ? '' : ' empty'}" data-row="${turn}" data-player="${clean(player.id)}"
+          aria-label="${clean(player.name)}, tour ${turn + 1}, ${hasScore ? score + ' points' : 'saisir les points'}">
+          <span>${hasScore ? score : '+'}</span>${detail}</button>`;
+      }
+
+      function roundMarkup(row, turn) {
+        const current = turn === state.rows.length - 1;
+        return `<tr${current ? ' class="current-round"' : ''}><th class="round-col" scope="row"${current ? ' aria-current="step"' : ''}>${turn + 1}</th>
+          ${state.players.map(player => `<td>${scoreButton(row, player, turn)}</td>`).join('')}</tr>`;
+      }
+
+      function renderTotals() {
+        const totals = state.players.map(player => state.rows.reduce((sum, row) => sum + cellTotal(row[player.id]), 0));
+        const highest = Math.max(0, ...totals);
+        $('tfoot').innerHTML = '<tr><th class="round-col" scope="row">Total</th>' + totals.map((total, index) => {
+          const leads = total > 0 && total === highest;
+          const name = clean(state.players[index].name);
+          return `<td${leads ? ' class="leader"' : ''}><span class="summary-name" title="${name}">${name}</span>
+            <span class="score">${total}</span><span class="rank">${leads ? '★ En tête' : 'points'}</span></td>`;
+        }).join('') + '</tr>';
+      }
+
+      function renderBoard() {
+        board.style.setProperty('--player-count', state.players.length);
+        $('thead').innerHTML = '<tr><th class="round-col" scope="col">Tour</th>' + state.players.map(player =>
+          `<th scope="col" class="player-heading"><button class="name-btn" data-rename="${clean(player.id)}"
+            aria-label="Renommer ${clean(player.name)}" title="Renommer ${clean(player.name)}">${clean(player.name)} <span aria-hidden="true">✎</span></button></th>`
+        ).join('') + '</tr>';
+        tbody.innerHTML = state.rows.map(roundMarkup).join('');
+        renderTotals();
+        $('addPlayer').disabled = state.players.length >= 8;
+        persistGame();
+      }
+
+      function showAppendedRound() {
+        const previousRound = tbody.lastElementChild;
+        previousRound.classList.remove('current-round');
+        previousRound.firstElementChild.removeAttribute('aria-current');
+        const turn = state.rows.length - 1;
+        tbody.insertAdjacentHTML('beforeend', roundMarkup(state.rows[turn], turn));
+      }
+
+      function updateScoreEditor() {
+        $('qvalue').textContent = qwirkles;
+        $('editorTotal').textContent = `Total · ${clamp(points.value) + qwirkles * 6} points`;
+      }
+
+      function updateEditorViewport() {
+        const viewport = window.visualViewport;
+        if (!scoreDialog.open || !viewport) return;
+        const bottom = Math.max(0, document.documentElement.clientHeight - viewport.height - viewport.offsetTop);
+        scoreDialog.style.setProperty('--keyboard-inset', `${bottom}px`);
+        scoreDialog.style.setProperty('--visible-height', `${viewport.height}px`);
+      }
+
+      function openScore(button) {
+        const turn = Number(button.dataset.row);
+        const player = state.players.find(item => String(item.id) === button.dataset.player);
+        const cell = state.rows[turn][player.id];
+        const hasScore = validCell(cell);
+        activeScore = {turn, player, button};
+        points.value = hasScore ? clamp(cell.base) : '';
+        qwirkles = hasScore ? clamp(cell.q, 50) : 0;
+        $('editTitle').textContent = player.name;
+        $('editSub').textContent = `Tour ${turn + 1} · Points sans bonus Qwirkle`;
+        $('clear').disabled = !hasScore;
+        updateScoreEditor();
+        scoreDialog.showModal();
+        points.focus({preventScroll: true});
+        points.select();
+        updateEditorViewport();
+      }
+
+      function commitScore(clear = false) {
+        if (!activeScore || !scoreDialog.open) return;
+        const {turn, player, button} = activeScore;
+        const row = state.rows[turn];
+        snapshot();
+        if (clear) delete row[player.id];
+        else row[player.id] = {base: clamp(points.value), q: qwirkles};
+
+        const nextRound = appendRoundIfComplete();
+        scoreDialog.close();
+        const replacement = document.createElement('template');
+        replacement.innerHTML = scoreButton(row, player, turn);
+        const updated = replacement.content.firstElementChild;
+        button.className = updated.className;
+        button.setAttribute('aria-label', updated.getAttribute('aria-label'));
+        button.replaceChildren(...updated.childNodes);
+        if (nextRound) showAppendedRound();
+        renderTotals();
+        persistGame();
+        $('status').textContent = clear ? 'Case effacée' :
+          nextRound ? `Tour ${state.rows.length} ouvert` : 'Points enregistrés';
+      }
+
+      function openName(id) {
+        rename = id;
+        $('nameTitle').textContent = id === null ? 'Ajouter un joueur' : 'Renommer le joueur';
+        $('playerName').value = state.players.find(player => String(player.id) === id)?.name || '';
+        $('nameDialog').showModal();
+        $('playerName').select();
+      }
+
+      board.addEventListener('click', event => {
+        const score = event.target.closest('[data-row]');
+        if (score) {
+          openScore(score);
+          return;
+        }
+        const name = event.target.closest('[data-rename]');
+        if (name) openName(name.dataset.rename);
+      });
+
+      points.addEventListener('input', updateScoreEditor);
+      function preserveKeyboard(event) {
+        if (event.target.closest('button') && document.activeElement === points) event.preventDefault();
+      }
+      $('quick').addEventListener('mousedown', preserveKeyboard);
+      $('bonusControls').addEventListener('mousedown', preserveKeyboard);
+      $('quick').addEventListener('click', event => {
+        const button = event.target.closest('[data-add]');
+        if (!button) return;
+        points.value = clamp(clamp(points.value) + Number(button.dataset.add));
+        points.focus({preventScroll: true});
+        points.setSelectionRange(points.value.length, points.value.length);
+        updateScoreEditor();
+      });
+      $('qminus').onclick = () => {
+        qwirkles = clamp(qwirkles - 1, 50);
+        updateScoreEditor();
+      };
+      $('qplus').onclick = () => {
+        qwirkles = clamp(qwirkles + 1, 50);
+        updateScoreEditor();
+      };
+      $('cancel').onclick = () => scoreDialog.close();
+      $('clear').onclick = () => commitScore(true);
+      $('scoreForm').onsubmit = event => {
+        event.preventDefault();
+        commitScore();
+      };
+      scoreDialog.addEventListener('click', event => {
+        if (event.target !== scoreDialog) return;
+        const {top, right, bottom, left} = scoreDialog.getBoundingClientRect();
+        if (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom) {
+          scoreDialog.close();
+        }
+      });
+      scoreDialog.addEventListener('close', () => {
+        if (!scoreDialog.open) activeScore = null;
+      });
+      window.visualViewport?.addEventListener('resize', updateEditorViewport);
+      window.visualViewport?.addEventListener('scroll', updateEditorViewport);
+
+      $('addRound').onclick = () => {
+        snapshot();
+        state.rows.push({});
+        showAppendedRound();
+        persistGame();
+        $('status').textContent = `Tour ${state.rows.length} ajouté`;
+      };
+      $('undo').onclick = () => {
+        if (!undoStack.length) return;
+        state = JSON.parse(undoStack.pop());
+        renderBoard();
+        $('status').textContent = 'Modification annulée';
+      };
+      $('newGame').onclick = () => {
+        if (!confirm('Effacer tous les scores et recommencer une nouvelle partie ?')) return;
+        snapshot();
+        state.rows = [{}];
+        renderBoard();
+        $('status').textContent = 'Nouvelle partie';
+      };
+
+      $('addPlayer').onclick = () => {
+        if (state.players.length < 8) openName(null);
+      };
+      $('nameCancel').onclick = () => $('nameDialog').close();
+      $('nameForm').onsubmit = event => {
+        event.preventDefault();
+        const name = $('playerName').value.trim();
+        if (!name) return;
+        snapshot();
+        if (rename === null) state.players.push({id: state.nextId++, name});
+        else state.players.find(player => String(player.id) === rename).name = name;
+        $('nameDialog').close();
+        renderBoard();
+      };
+
+      appendRoundIfComplete();
+      renderBoard();
+    })();
+  </script>
+</body>
+</html>
