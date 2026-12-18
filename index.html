@@ -221,7 +221,7 @@
     .leader .score, .leader .rank { color: var(--leader); }
     .toolbar { margin: 12px 0 0; }
     .toolbar .actions { margin-left: auto; }
-    #status { min-height: 1em; font-size: 12px; }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 
     dialog {
       width: min(calc(100% - 24px), 390px);
@@ -322,7 +322,7 @@
       </table>
     </div>
     <div class="toolbar">
-      <small id="status" role="status"></small>
+      <small id="status" class="sr-only" role="status"></small>
       <div class="actions">
         <button class="btn" id="addRound" type="button">+ Ajouter un tour</button>
         <button class="btn" id="undo" type="button" aria-label="Annuler la modification" title="Annuler la modification">↶ Annuler</button>
