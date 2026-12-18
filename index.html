@@ -88,14 +88,11 @@
     :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
     main { max-width: 1040px; margin: auto; padding: clamp(16px, 3vw, 32px) clamp(10px, 3vw, 24px) 56px; }
     h1 { margin: 0; font-size: clamp(1.25rem, 2.5vw, 1.45rem); font-weight: 750; letter-spacing: -.03em; line-height: 1.1; }
-    small, .hint, .footer { color: var(--muted); }
-    .hint, .footer { font-size: 13px; }
 
     .header, .logo, .actions, .toolbar { display: flex; align-items: center; gap: 8px; }
     .header, .toolbar { justify-content: space-between; flex-wrap: wrap; }
-    .header { gap: 12px; margin-bottom: 18px; }
-    .logo { gap: 12px; }
-    .logo small { display: block; margin-top: 2px; font-size: 12px; }
+    .header { gap: 12px; margin-bottom: 16px; }
+    .logo { gap: 11px; }
     .actions { flex-wrap: wrap; }
     .tiles { display: grid; grid-template-columns: repeat(2, 15px); gap: 3px; transform: rotate(-6deg); }
     .tiles i { height: 15px; border-radius: 4px; }
@@ -125,7 +122,6 @@
     .btn.primary:hover:not(:disabled) { filter: brightness(1.06); background: var(--accent); border-color: var(--accent); }
     #themeToggle[aria-pressed="true"] { background: var(--accent-soft); border-color: transparent; color: var(--accent); }
     #newGame:hover:not(:disabled) { color: var(--danger); }
-    .hint { margin: 0 0 12px; }
 
     .board-wrap {
       overflow-x: auto;
@@ -226,7 +222,6 @@
     .toolbar { margin: 12px 0 0; }
     .toolbar .actions { margin-left: auto; }
     #status { min-height: 1em; font-size: 12px; }
-    .footer { margin: 14px 0 0; font-size: 12px; }
 
     dialog {
       width: min(calc(100% - 24px), 390px);
@@ -284,7 +279,6 @@
     .quick button:hover { background: var(--accent-soft); border-color: transparent; color: var(--accent); }
     .qrow { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 7px 7px 7px 12px; border-radius: 13px; background: var(--bonus-soft); color: var(--bonus); }
     .qrow strong { font-size: 13.5px; }
-    .qrow small { display: block; font-size: 11px; color: inherit; opacity: .85; }
     .stepper { display: flex; align-items: center; gap: 7px; }
     .stepper button { width: 42px; background: var(--surface); border-color: transparent; color: var(--bonus); font-size: 20px; }
     .stepper button:hover { background: var(--bonus-soft); filter: brightness(.97); }
@@ -311,7 +305,7 @@
     <header class="header">
       <div class="logo">
         <div class="tiles" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-        <div><h1>Qwirkle</h1><small>Tableau des points</small></div>
+        <h1>Qwirkle</h1>
       </div>
       <div class="actions">
         <button class="btn" id="themeToggle" type="button" aria-pressed="false">Mode sombre</button>
@@ -320,7 +314,6 @@
       </div>
     </header>
 
-    <p class="hint">Touche une case pour saisir les points. Le tour suivant s’ouvre quand tout le monde a joué.</p>
     <div class="board-wrap">
       <table class="board" id="board" aria-label="Scores par tour">
         <thead id="thead"></thead>
@@ -335,7 +328,6 @@
         <button class="btn" id="undo" type="button" aria-label="Annuler la modification" title="Annuler la modification">↶ Annuler</button>
       </div>
     </div>
-    <p class="footer">Scores enregistrés automatiquement sur cet appareil.</p>
   </main>
 
   <dialog class="editor" id="scoreDialog" aria-labelledby="editTitle" aria-describedby="editSub">
@@ -356,7 +348,7 @@
         <button type="button" data-add="6">+6</button>
       </div>
       <div class="qrow" id="bonusControls">
-        <div><strong>✦ Qwirkle</strong><small>6 points de bonus chacun</small></div>
+        <strong>✦ Qwirkle</strong>
         <div class="stepper">
           <button type="button" id="qminus" aria-label="Retirer un Qwirkle">−</button>
           <strong id="qvalue">0</strong>
@@ -544,7 +536,7 @@
         points.value = hasScore ? clamp(cell.base) : '';
         qwirkles = hasScore ? clamp(cell.q, 50) : 0;
         $('editTitle').textContent = player.name;
-        $('editSub').textContent = `Tour ${turn + 1} · Points sans bonus Qwirkle`;
+        $('editSub').textContent = `Tour ${turn + 1}`;
         $('clear').disabled = !hasScore;
         updateScoreEditor();
         scoreDialog.showModal();
