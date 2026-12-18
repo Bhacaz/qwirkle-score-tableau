@@ -54,6 +54,7 @@
       --bonus: #805300;
       --bonus-surface: #fff7e4;
       --bonus-button: #f7e3ac;
+      --danger: #b42318;
       --backdrop: #101b35a0;
       --shadow: #15274516;
       color: var(--text);
@@ -78,6 +79,7 @@
       --bonus: #ffda88;
       --bonus-surface: #392e1d;
       --bonus-button: #554122;
+      --danger: #ff9d94;
       --backdrop: #05080fbc;
       --shadow: #0004;
     }
@@ -158,11 +160,13 @@
 
     .board .current-round .round-col { background: var(--accent-surface); color: var(--accent); }
     .board .player-heading { background: var(--heading); }
+    .player-head { display: flex; align-items: stretch; }
     .name-btn {
       display: block;
-      width: 100%;
+      flex: 1;
+      min-width: 0;
       min-height: 44px;
-      padding: 4px 5px;
+      padding: 4px 2px 4px 5px;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
@@ -171,6 +175,18 @@
     }
 
     .name-btn span { color: var(--muted); font-weight: 400; }
+    .remove-btn {
+      flex: 0 0 28px;
+      min-height: 44px;
+      padding: 0;
+      background: transparent;
+      color: var(--muted);
+      font-size: 20px;
+      line-height: 1;
+    }
+
+    .remove-btn:hover, .remove-btn:focus-visible { color: var(--danger); }
+    .remove-btn:disabled { opacity: .35; cursor: default; }
     .cell {
       display: flex;
       align-items: center;
@@ -461,9 +477,14 @@
 
       function renderBoard() {
         board.style.setProperty('--player-count', state.players.length);
+        const lastPlayer = state.players.length <= 1;
         $('thead').innerHTML = '<tr><th class="round-col" scope="col">Tour</th>' + state.players.map(player =>
-          `<th scope="col" class="player-heading"><button class="name-btn" data-rename="${clean(player.id)}"
-            aria-label="Renommer ${clean(player.name)}" title="Renommer ${clean(player.name)}">${clean(player.name)} <span aria-hidden="true">✎</span></button></th>`
+          `<th scope="col" class="player-heading"><div class="player-head">
+            <button class="name-btn" data-rename="${clean(player.id)}"
+              aria-label="Renommer ${clean(player.name)}" title="Renommer ${clean(player.name)}">${clean(player.name)} <span aria-hidden="true">✎</span></button>
+            <button class="remove-btn" data-remove="${clean(player.id)}" aria-label="Retirer ${clean(player.name)}"
+              title="Retirer ${clean(player.name)}"${lastPlayer ? ' disabled' : ''}>✕</button>
+          </div></th>`
         ).join('') + '</tr>';
         tbody.innerHTML = state.rows.map(roundMarkup).join('');
         renderTotals();
@@ -549,7 +570,23 @@
         }
         const name = event.target.closest('[data-rename]');
         if (name) openName(name.dataset.rename);
+        const remove = event.target.closest('[data-remove]');
+        if (remove) removePlayer(remove.dataset.remove);
       });
+
+      function removePlayer(id) {
+        if (state.players.length <= 1) return;
+        const player = state.players.find(item => String(item.id) === id);
+        if (!player) return;
+        const hasScores = state.rows.some(row => validCell(row[player.id]));
+        if (hasScores && !confirm(`Retirer ${player.name} et effacer ses points ?`)) return;
+        snapshot();
+        state.players = state.players.filter(item => String(item.id) !== id);
+        for (const row of state.rows) delete row[player.id];
+        appendRoundIfComplete();
+        renderBoard();
+        $('status').textContent = `${player.name} retiré`;
+      }
 
       points.addEventListener('input', updateScoreEditor);
       function preserveKeyboard(event) {
